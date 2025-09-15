@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bulk Student Registration</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <div class="flex justify-between items-center mb-8">
+            <h1 class="text-4xl font-bold text-purple-600">Bulk Student Registration</h1>
+            <a href="teacher_dashboard.html" class="bg-gray-500 hover:bg-gray-600 text-white py-2 px-4 rounded-lg">
+                Back to Dashboard
+            </a>
+        </div>
+
+        <!-- Main Content -->
+        <div class="bg-white rounded-lg shadow-lg p-6">
+            <!-- Instructions -->
+            <div class="mb-8">
+                <h2 class="text-xl font-semibold mb-4">Instructions</h2>
+                <div class="bg-blue-50 border-l-4 border-blue-500 p-4">
+                    <p class="text-blue-700 mb-2">To register multiple students at once:</p>
+                    <ol class="list-decimal list-inside space-y-2 text-blue-700">
+                        <li>Download the CSV template below</li>
+                        <li>Fill in the student information following the template format</li>
+                        <li>Upload the completed CSV file</li>
+                        <li>Review the data before confirming registration</li>
+                    </ol>
+                </div>
+            </div>
+
+            <!-- Download Template -->
+            <div class="mb-8">
+                <h2 class="text-xl font-semibold mb-4">Download Template</h2>
+                <a href="download_student_template.php" class="bg-green-500 hover:bg-green-600 text-white py-2 px-4 rounded-lg inline-flex items-center">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                    </svg>
+                    Download CSV Template
+                </a>
+            </div>
+
+            <!-- Upload Section -->
+            <div class="mb-8">
+                <h2 class="text-xl font-semibold mb-4">Upload CSV File</h2>
+                <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+                    <input type="file" id="csvFile" accept=".csv" class="hidden">
+                    <label for="csvFile" class="cursor-pointer">
+                        <div class="space-y-2">
+                            <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                            </svg>
+                            <div class="text-gray-600">
+                                <span class="font-medium">Click to upload</span> or drag and drop
+                            </div>
+                            <div class="text-sm text-gray-500">CSV files only</div>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Preview Section -->
+            <div id="previewSection" class="hidden">
+                <h2 class="text-xl font-semibold mb-4">Preview Data</h2>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full">
+                        <thead>
+                            <tr class="bg-gray-50">
+                                <th class="px-4 py-2 text-left">First Name</th>
+                                <th class="px-4 py-2 text-left">Last Name</th>
+                                <th class="px-4 py-2 text-left">Email</th>
+                                <th class="px-4 py-2 text-left">Date of Birth</th>
+                                <th class="px-4 py-2 text-left">Gender</th>
+                                <th class="px-4 py-2 text-left">Level(form)</th>
+                                <th class="px-4 py-2 text-left">Class</th>
+                                <th class="px-4 py-2 text-left">Guardian Name</th>
+                                <th class="px-4 py-2 text-left">Guardian Email</th>
+                                <th class="px-4 py-2 text-left">Guardian Phone</th>
+                            </tr>
+                        </thead>
+                        <tbody id="previewTableBody">
+                            <!-- Will be populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="mt-6 flex justify-end space-x-4">
+                    <button id="cancelBtn" class="bg-gray-500 hover:bg-gray-600 text-white py-2 px-4 rounded-lg">
+                        Cancel
+                    </button>
+                    <button id="confirmBtn" class="bg-green-500 hover:bg-green-600 text-white py-2 px-4 rounded-lg">
+                        Confirm Registration
+                    </button>
+                </div>
+            </div>
+
+            <!-- Error Messages -->
+            <div id="errorSection" class="hidden mt-4">
+                <div class="bg-red-50 border-l-4 border-red-500 p-4">
+                    <div class="flex">
+                        <div class="flex-shrink-0">
+                            <svg class="h-5 w-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                        </div>
+                        <div class="ml-3">
+                            <h3 class="text-sm font-medium text-red-800">Error</h3>
+                            <div id="errorMessage" class="mt-2 text-sm text-red-700"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const csvFile = document.getElementById('csvFile');
+            const previewSection = document.getElementById('previewSection');
+            const previewTableBody = document.getElementById('previewTableBody');
+            const errorSection = document.getElementById('errorSection');
+            const errorMessage = document.getElementById('errorMessage');
+            const cancelBtn = document.getElementById('cancelBtn');
+            const confirmBtn = document.getElementById('confirmBtn');
+
+            let studentData = [];
+
+            // Handle file selection
+            csvFile.addEventListener('change', handleFileSelect);
+
+            // Handle drag and drop
+            const dropZone = document.querySelector('.border-dashed');
+            dropZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropZone.classList.add('border-blue-500');
+            });
+
+            dropZone.addEventListener('dragleave', () => {
+                dropZone.classList.remove('border-blue-500');
+            });
+
+            dropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('border-blue-500');
+                const file = e.dataTransfer.files[0];
+                if (file && file.type === 'text/csv') {
+                    csvFile.files = e.dataTransfer.files;
+                    handleFileSelect();
+                } else {
+                    showError('Please upload a CSV file');
+                }
+            });
+
+            // Handle cancel button
+            cancelBtn.addEventListener('click', () => {
+                csvFile.value = '';
+                previewSection.classList.add('hidden');
+                errorSection.classList.add('hidden');
+            });
+
+            // Handle confirm button
+            confirmBtn.addEventListener('click', async () => {
+                try {
+                    const response = await fetch('process_bulk_registration.php', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ students: studentData })
+                    });
+
+                    const result = await response.json();
+                    
+                    if (result.status === 'success') {
+                        alert('Students registered successfully!');
+                        window.location.href = 'teacher_dashboard.html';
+                    } else {
+                        showError(result.message);
+                    }
+                } catch (error) {
+                    showError('Failed to register students: ' + error.message);
+                }
+            });
+
+            function handleFileSelect() {
+                const file = csvFile.files[0];
+                if (!file) return;
+
+                if (file.type !== 'text/csv') {
+                    showError('Please upload a CSV file');
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const csv = e.target.result;
+                        const rows = csv.split('\n');
+                        const headers = rows[0].split(',').map(h => h.trim());
+                        
+                        // Validate headers
+                        const requiredHeaders = [
+                            'first_name', 'last_name', 'email', 'date_of_birth',
+                            'gender', 'class', 'guardian_name', 'guardian_email',
+                            'guardian_phone'
+                        ];
+
+                        const missingHeaders = requiredHeaders.filter(h => !headers.includes(h));
+                        if (missingHeaders.length > 0) {
+                            showError(`Missing required columns: ${missingHeaders.join(', ')}`);
+                            return;
+                        }
+
+                        // Parse data
+                        studentData = rows.slice(1)
+                            .filter(row => row.trim())
+                            .map(row => {
+                                const values = row.split(',').map(v => v.trim());
+                                const student = {};
+                                headers.forEach((header, index) => {
+                                    student[header] = values[index];
+                                });
+                                return student;
+                            });
+
+                        // Validate data
+                        const errors = validateData(studentData);
+                        if (errors.length > 0) {
+                            showError(errors.join('\n'));
+                            return;
+                        }
+
+                        // Show preview
+                        showPreview(studentData);
+                    } catch (error) {
+                        showError('Failed to parse CSV file: ' + error.message);
+                    }
+                };
+
+                reader.readAsText(file);
+            }
+
+            function validateData(data) {
+                const errors = [];
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                const phoneRegex = /^\+?[\d\s-]{10,}$/;
+
+                data.forEach((student, index) => {
+                    const rowNum = index + 2; // +2 because of 0-based index and header row
+
+                    if (!student.first_name) errors.push(`Row ${rowNum}: First name is required`);
+                    if (!student.last_name) errors.push(`Row ${rowNum}: Last name is required`);
+                    if (!student.email || !emailRegex.test(student.email)) {
+                        errors.push(`Row ${rowNum}: Valid email is required`);
+                    }
+                    if (!student.date_of_birth) errors.push(`Row ${rowNum}: Date of birth is required`);
+                    if (!['M', 'F', 'O'].includes(student.gender.toUpperCase())) {
+                        errors.push(`Row ${rowNum}: Gender must be M, F, or O`);
+                    }
+                    if (!student.class) errors.push(`Row ${rowNum}: Class is required`);
+                    if (!student.guardian_name) errors.push(`Row ${rowNum}: Guardian name is required`);
+                    if (!student.guardian_email || !emailRegex.test(student.guardian_email)) {
+                        errors.push(`Row ${rowNum}: Valid guardian email is required`);
+                    }
+                    if (!student.guardian_phone || !phoneRegex.test(student.guardian_phone)) {
+                        errors.push(`Row ${rowNum}: Valid guardian phone number is required`);
+                    }
+                });
+
+                return errors;
+            }
+
+            function showPreview(data) {
+                previewTableBody.innerHTML = '';
+                data.forEach(student => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td class="px-4 py-2">${student.first_name}</td>
+                        <td class="px-4 py-2">${student.last_name}</td>
+                        <td class="px-4 py-2">${student.email}</td>
+                        <td class="px-4 py-2">${student.date_of_birth}</td>
+                        <td class="px-4 py-2">${student.gender}</td>
+                        <td class="px-4 py-2">${student.grade_level}</td>
+                        <td class="px-4 py-2">${student.class}</td>
+                        <td class="px-4 py-2">${student.guardian_name}</td>
+                        <td class="px-4 py-2">${student.guardian_email}</td>
+                        <td class="px-4 py-2">${student.guardian_phone}</td>
+                    `;
+                    previewTableBody.appendChild(tr);
+                });
+                previewSection.classList.remove('hidden');
+                errorSection.classList.add('hidden');
+            }
+
+            function showError(message) {
+                errorMessage.textContent = message;
+                errorSection.classList.remove('hidden');
+                previewSection.classList.add('hidden');
+            }
+        });
+    </script>
+</body>
+</html> 

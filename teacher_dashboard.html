@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <div class="flex justify-between items-center mb-8">
+            <h1 class="text-4xl font-bold text-purple-600">Teacher Dashboard</h1>
+            <div class="flex space-x-4">
+                <a href="upload_scores.html" class="bg-green-500 hover:bg-green-600 text-white py-2 px-4 rounded-lg">
+                    Upload Scores
+                </a>
+                <a href="bulk_register_students.html" class="bg-green-500 hover:bg-green-600 text-white py-2 px-4 rounded-lg">
+                    Register Students
+                </a>
+                <button id="exportBtn" class="bg-blue-500 hover:bg-blue-600 text-white py-2 px-4 rounded-lg">
+                    Export Scores
+                </button>
+                <div class="bg-white rounded-lg shadow-md px-4 py-2">
+                    <p class="text-sm text-gray-500">Logged in as:</p>
+                    <p id="teacherName" class="font-semibold text-purple-600">Loading...</p>
+                </div>
+                <button id="logoutBtn" class="bg-red-500 hover:bg-red-600 text-white py-2 px-4 rounded-lg">
+                    Logout
+                </button>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div>
+                    <label class="block text-gray-700 mb-2">Select Class</label>
+                    <select id="classFilter" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-purple-500">
+                        <option value="">All Classes</option>
+                        <!-- Will be populated dynamically -->
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-gray-700 mb-2">Select Subject</label>
+                    <select id="subjectFilter" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-purple-500">
+                        <option value="">All Subjects</option>
+                        <!-- Will be populated dynamically -->
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-gray-700 mb-2">Grade Type</label>
+                    <select id="gradeTypeFilter" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-purple-500">
+                        <option value="">All Types</option>
+                        <option value="Quiz">Quiz</option>
+                        <option value="Test">Test</option>
+                        <option value="Assignment">Assignment</option>
+                        <option value="Project">Project</option>
+                        <option value="Final">Final</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-gray-700 mb-2">Date Range</label>
+                    <input type="date" id="dateFilter" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-purple-500">
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <h3 class="text-gray-500 text-sm mb-2">Average Score</h3>
+                <p id="avgScore" class="text-3xl font-bold text-purple-600">--</p>
+            </div>
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <h3 class="text-gray-500 text-sm mb-2">Highest Score</h3>
+                <p id="highestScore" class="text-3xl font-bold text-green-600">--</p>
+            </div>
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <h3 class="text-gray-500 text-sm mb-2">Lowest Score</h3>
+                <p id="lowestScore" class="text-3xl font-bold text-red-600">--</p>
+            </div>
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <h3 class="text-gray-500 text-sm mb-2">Total Students</h3>
+                <p id="totalStudents" class="text-3xl font-bold text-blue-600">--</p>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <h3 class="text-lg font-semibold mb-4">Score Distribution</h3>
+                <canvas id="scoreDistributionChart"></canvas>
+            </div>
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <h3 class="text-lg font-semibold mb-4">Performance Trend</h3>
+                <canvas id="performanceTrendChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Scores Table -->
+        <div class="bg-white rounded-lg shadow-lg p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold">Student Scores</h3>
+                <div class="flex space-x-2">
+                    <button id="editScoresBtn" class="bg-yellow-500 hover:bg-yellow-600 text-white py-2 px-4 rounded-lg">
+                        Edit Scores
+                    </button>
+                    <button id="saveChangesBtn" class="bg-green-500 hover:bg-green-600 text-white py-2 px-4 rounded-lg hidden">
+                        Save Changes
+                    </button>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full">
+                    <thead>
+                        <tr class="bg-gray-50">
+                            <th class="px-4 py-2 text-left">Student ID</th>
+                            <th class="px-4 py-2 text-left">Name</th>
+                            <th class="px-4 py-2 text-left">Class</th>
+                            <th class="px-4 py-2 text-left">Subject</th>
+                            <th class="px-4 py-2 text-left">Grade Type</th>
+                            <th class="px-4 py-2 text-left">Score</th>
+                            <th class="px-4 py-2 text-left">Max Score</th>
+                            <th class="px-4 py-2 text-left">Percentage</th>
+                            <th class="px-4 py-2 text-left">Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="scoresTableBody">
+                        <!-- Will be populated dynamically -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize charts
+            const scoreDistributionCtx = document.getElementById('scoreDistributionChart').getContext('2d');
+            const performanceTrendCtx = document.getElementById('performanceTrendChart').getContext('2d');
+            
+            let scoreDistributionChart = new Chart(scoreDistributionCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['0-20%', '21-40%', '41-60%', '61-80%', '81-100%'],
+                    datasets: [{
+                        label: 'Number of Students',
+                        data: [0, 0, 0, 0, 0],
+                        backgroundColor: 'rgba(147, 51, 234, 0.5)',
+                        borderColor: 'rgb(147, 51, 234)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+
+            let performanceTrendChart = new Chart(performanceTrendCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Average Score',
+                        data: [],
+                        borderColor: 'rgb(147, 51, 234)',
+                        tension: 0.1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100
+                        }
+                    }
+                }
+            });
+
+            // Load initial data
+            loadTeacherData();
+            loadFilters();
+            loadScores();
+
+            // Event listeners for filters
+            document.getElementById('logoutBtn').addEventListener('click', handleLogout);
+            document.getElementById('classFilter').addEventListener('change', loadScores);
+            document.getElementById('subjectFilter').addEventListener('change', loadScores);
+            document.getElementById('gradeTypeFilter').addEventListener('change', loadScores);
+            document.getElementById('dateFilter').addEventListener('change', loadScores);
+
+            // Export button
+            document.getElementById('exportBtn').addEventListener('click', exportScores);
+
+            // Edit scores functionality
+            let isEditing = false;
+            document.getElementById('editScoresBtn').addEventListener('click', function() {
+                isEditing = true;
+                this.classList.add('hidden');
+                document.getElementById('saveChangesBtn').classList.remove('hidden');
+                makeTableEditable();
+            });
+
+            document.getElementById('saveChangesBtn').addEventListener('click', function() {
+                isEditing = false;
+                this.classList.add('hidden');
+                document.getElementById('editScoresBtn').classList.remove('hidden');
+                saveScoreChanges();
+            });
+
+            // Helper functions
+            async function loadTeacherData() {
+                try {
+                    const response = await fetch('get_teacher_info.php');
+                    const data = await response.json();
+                    
+                    if (data.status === 'success') {
+                        document.getElementById('teacherName').textContent = data.teacher.name;
+                    }
+                } catch (error) {
+                    console.error('Error loading teacher data:', error);
+                }
+            }
+
+            async function handleLogout() {
+                try {
+                    const response = await fetch('logout.php');
+                    const data = await response.json();
+                    
+                    if (data.status === 'success') {
+                        window.location.href = 'teacher_login.html';
+                    }
+                } catch (error) {
+                    console.error('Error logging out:', error);
+                }
+            }
+
+            async function loadFilters() {
+                try {
+                    const response = await fetch('get_classes_subjects.php');
+                    const data = await response.json();
+                    
+                    if (data.status === 'success') {
+                        populateSelect('classFilter', data.classes);
+                        populateSelect('subjectFilter', data.subjects);
+                    }
+                } catch (error) {
+                    console.error('Error loading filters:', error);
+                }
+            }
+
+            async function loadScores() {
+                const filters = {
+                    classId: document.getElementById('classFilter').value,
+                    subjectId: document.getElementById('subjectFilter').value,
+                    gradeType: document.getElementById('gradeTypeFilter').value,
+                    date: document.getElementById('dateFilter').value
+                };
+
+                try {
+                    const response = await fetch('get_scores.php?' + new URLSearchParams(filters));
+                    const data = await response.json();
+                    
+                    if (data.status === 'success') {
+                        updateStatistics(data.statistics);
+                        updateCharts(data.charts);
+                        updateTable(data.scores);
+                    }
+                } catch (error) {
+                    console.error('Error loading scores:', error);
+                }
+            }
+
+            function updateStatistics(stats) {
+                document.getElementById('avgScore').textContent = stats.average.toFixed(1) + '%';
+                document.getElementById('highestScore').textContent = stats.highest.toFixed(1) + '%';
+                document.getElementById('lowestScore').textContent = stats.lowest.toFixed(1) + '%';
+                document.getElementById('totalStudents').textContent = stats.totalStudents;
+            }
+
+            function updateCharts(charts) {
+                // Update score distribution chart
+                scoreDistributionChart.data.datasets[0].data = charts.distribution;
+                scoreDistributionChart.update();
+
+                // Update performance trend chart
+                performanceTrendChart.data.labels = charts.trend.labels;
+                performanceTrendChart.data.datasets[0].data = charts.trend.data;
+                performanceTrendChart.update();
+            }
+
+            function updateTable(scores) {
+                const tbody = document.getElementById('scoresTableBody');
+                tbody.innerHTML = '';
+
+                scores.forEach(score => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td class="px-4 py-2">${score.student_id}</td>
+                        <td class="px-4 py-2">${score.student_name}</td>
+                        <td class="px-4 py-2">${score.class_name}</td>
+                        <td class="px-4 py-2">${score.subject_name}</td>
+                        <td class="px-4 py-2">${score.grade_type}</td>
+                        <td class="px-4 py-2">
+                            <input type="number" class="score-input w-20 px-2 py-1 border rounded" 
+                                value="${score.score}" min="0" max="${score.max_score}"
+                                data-grade-id="${score.grade_id}" ${!isEditing ? 'disabled' : ''}>
+                        </td>
+                        <td class="px-4 py-2">${score.max_score}</td>
+                        <td class="px-4 py-2">${((score.score / score.max_score) * 100).toFixed(1)}%</td>
+                        <td class="px-4 py-2">${score.date}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+
+            function makeTableEditable() {
+                const inputs = document.querySelectorAll('.score-input');
+                inputs.forEach(input => {
+                    input.disabled = false;
+                    input.classList.add('bg-yellow-50');
+                });
+            }
+
+            async function saveScoreChanges() {
+                const changes = [];
+                document.querySelectorAll('.score-input').forEach(input => {
+                    changes.push({
+                        gradeId: input.dataset.gradeId,
+                        newScore: input.value
+                    });
+                });
+
+                try {
+                    const response = await fetch('update_scores.php', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ changes })
+                    });
+
+                    const result = await response.json();
+                    
+                    if (result.status === 'success') {
+                        alert('Scores updated successfully!');
+                        loadScores();
+                    } else {
+                        alert(result.message);
+                    }
+                } catch (error) {
+                    alert('Error updating scores: ' + error.message);
+                }
+            }
+
+            async function exportScores() {
+                const filters = {
+                    classId: document.getElementById('classFilter').value,
+                    subjectId: document.getElementById('subjectFilter').value,
+                    gradeType: document.getElementById('gradeTypeFilter').value,
+                    date: document.getElementById('dateFilter').value
+                };
+
+                window.location.href = 'export_scores.php?' + new URLSearchParams(filters);
+            }
+
+            function populateSelect(selectId, options) {
+                const select = document.getElementById(selectId);
+                options.forEach(option => {
+                    const opt = document.createElement('option');
+                    opt.value = option.id;
+                    opt.textContent = option.name;
+                    select.appendChild(opt);
+                });
+            }
+        });
+    </script>
+</body>
+</html> 
